@@ -25,6 +25,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audience?: string
           author_id: string
@@ -74,6 +75,7 @@ export type Database = {
           speed_kph: number | null
           trip_id: string
         }
+        ComputedFields: never
         Insert: {
           bus_id?: string | null
           heading?: number | null
@@ -131,6 +133,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number
           created_at?: string
@@ -174,6 +177,7 @@ export type Database = {
           term_label: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_kes: number
           created_at?: string
@@ -227,6 +231,7 @@ export type Database = {
           reference: string | null
           school_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_kes: number
           created_at?: string
@@ -282,6 +287,7 @@ export type Database = {
           school_id: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           consent_given_at?: string
           consent_version: string
@@ -333,6 +339,7 @@ export type Database = {
           trip_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bus_id?: string | null
           created_at?: string
@@ -425,6 +432,7 @@ export type Database = {
           title: string
           trip_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -492,6 +500,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -537,6 +546,7 @@ export type Database = {
           school_id: string
           sequence: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dropoff_time?: string | null
@@ -589,6 +599,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           corridor?: string | null
@@ -632,6 +643,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           code: string
@@ -668,6 +680,7 @@ export type Database = {
           school_id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           guardian_id: string
@@ -730,6 +743,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admission_no: string
           class_name?: string | null
@@ -792,6 +806,7 @@ export type Database = {
           trip_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           boarded_at?: string | null
           created_at?: string
@@ -865,6 +880,7 @@ export type Database = {
           trip_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attendant_id?: string | null
           bus_id?: string | null
@@ -938,8 +954,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_user_role: { Args: never; Returns: string }
-      get_user_school_id: { Args: never; Returns: string }
+      get_user_role: { Args: Record<PropertyKey, never>; Returns: string }
+      get_user_school_id: { Args: Record<PropertyKey, never>; Returns: string }
       is_my_child: { Args: { _student_id: string }; Returns: boolean }
       is_my_child_bus: { Args: { _bus_id: string }; Returns: boolean }
       is_my_child_route: { Args: { _route_id: string }; Returns: boolean }
