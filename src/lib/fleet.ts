@@ -248,10 +248,17 @@ export function useAttendantOptions() {
   return useQuery({
     queryKey: fleetKeys.attendants,
     queryFn: async (): Promise<StaffOption[]> => {
+      const { data: roles, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "attendant");
+      if (rolesError) throw rolesError;
+      const ids = (roles ?? []).map((row) => row.user_id);
+      if (!ids.length) return [];
       const { data, error } = await supabase
         .from("profiles")
         .select("id, full_name, phone")
-        .eq("role", "attendant")
+        .in("id", ids)
         .order("full_name", { ascending: true });
       if (error) throw error;
       return (data ?? []) as StaffOption[];

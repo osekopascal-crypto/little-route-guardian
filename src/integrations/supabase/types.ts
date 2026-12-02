@@ -670,6 +670,46 @@ export type Database = {
         }
         Relationships: []
       }
+      student_guardian_emails: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          school_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_guardian_emails_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_guardian_emails_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_guardians: {
         Row: {
           created_at: string
@@ -949,6 +989,33 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -960,6 +1027,14 @@ export type Database = {
       is_my_child_bus: { Args: { _bus_id: string }; Returns: boolean }
       is_my_child_route: { Args: { _route_id: string }; Returns: boolean }
       is_my_child_trip: { Args: { _trip_id: string }; Returns: boolean }
+      is_same_school_profile: {
+        Args: { _profile_id: string }
+        Returns: boolean
+      }
+      is_school_staff_profile: {
+        Args: { _profile_id: string }
+        Returns: boolean
+      }
       mark_not_riding_today: { Args: { _student_id: string }; Returns: number }
     }
     Enums: {

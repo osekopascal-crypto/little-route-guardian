@@ -55,6 +55,7 @@ export const studentKeys = {
   all: ["students"] as const,
   links: ["student-guardians"] as const,
   parents: ["parent-options"] as const,
+  guardianEmail: (studentId: string) => ["guardian-email", studentId] as const,
   children: ["my-children"] as const,
 };
 
@@ -90,13 +91,60 @@ export function useParentOptions() {
   return useQuery({
     queryKey: studentKeys.parents,
     queryFn: async (): Promise<ParentOption[]> => {
+      const { data: roles, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "parent");
+      if (rolesError) throw rolesError;
+      const ids = (roles ?? []).map((row) => row.user_id);
+      if (!ids.length) return [];
       const { data, error } = await supabase
         .from("profiles")
         .select("id, full_name, phone")
-        .eq("role", "parent")
+        .in("id", ids)
         .order("full_name", { ascending: true });
       if (error) throw error;
       return (data ?? []) as ParentOption[];
+    },
+  });
+}
+
+export function useGuardianEmail(studentId: string) {
+  return useQuery({
+    queryKey: studentKeys.guardianEmail(studentId),
+    enabled: Boolean(studentId),
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase
+        .from("student_guardian_emails")
+        .select("email")
+        .eq("student_id", studentId)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.email ?? null;
+    },
+  });
+}
+
+export function useSaveGuardianEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      studentId,
+      schoolId,
+      email,
+    }: {
+      studentId: string;
+      schoolId: string;
+      email: string;
+    }) => {
+      const { error } = await supabase.from("student_guardian_emails").upsert(
+        { student_id: studentId, school_id: schoolId, email },
+        { onConflict: "student_id" },
+      );
+      if (error) throw new Error(friendly(error));
+    },
+    onSuccess: (_data, variables) => {
+      void qc.invalidateQueries({ queryKey: studentKeys.guardianEmail(variables.studentId) });
     },
   });
 }

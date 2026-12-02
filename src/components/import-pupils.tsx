@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { studentKeys } from "@/lib/students";
 
-const HEADERS = ["first_name", "last_name", "admission_no", "grade_level", "class_name", "home_address", "pickup_notes", "guardian_name", "guardian_phone", "relationship"];
+const HEADERS = ["first_name", "last_name", "admission_no", "grade_level", "class_name", "home_address", "pickup_notes", "guardian_name", "guardian_phone", "guardian_email", "relationship"];
 
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -50,8 +50,14 @@ export function sanitizeCell(value: string): string {
   return value.trim().replace(/^[=+\-@\t\r\s]+/, "").trim();
 }
 
+export function normalizeGuardianEmail(value: string | null | undefined): string | null {
+  const email = sanitizeCell(value ?? "").toLowerCase();
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  return email;
+}
+
 function downloadTemplate() {
-  const body = `${HEADERS.join(",")}\nZawadi,Mwangi,ADM-1001,Grade 4,4 East,Ndumberi near the stadium,Pick at Sam Mali shop,Grace Mwangi,0712345678,mother\n`;
+  const body = `${HEADERS.join(",")}\nZawadi,Mwangi,ADM-1001,Grade 4,4 East,Ndumberi near the stadium,Pick at Sam Mali shop,Grace Mwangi,0712345678,grace.mwangi@example.org,mother\n`;
   const url = URL.createObjectURL(new Blob([body], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
@@ -78,6 +84,7 @@ export function ImportPupils({ schoolId }: { schoolId: string }) {
         col(n) >= 0 ? sanitizeCell(r[col(n)] ?? "") || null : null;
       const records = rows
         .map((r) => ({
+          id: crypto.randomUUID(),
           school_id: schoolId,
           first_name: get(r, "first_name") ?? "",
           last_name: get(r, "last_name") ?? "",
@@ -88,6 +95,7 @@ export function ImportPupils({ schoolId }: { schoolId: string }) {
           pickup_notes: get(r, "pickup_notes"),
           guardian_name: get(r, "guardian_name"),
           guardian_phone: get(r, "guardian_phone"),
+          guardianEmail: normalizeGuardianEmail(get(r, "guardian_email")),
           guardian_relationship: (() => {
             const v = (get(r, "relationship") ?? "").toLowerCase();
             return RELATIONSHIPS.includes(v) ? v : v ? "other" : null;
@@ -95,9 +103,10 @@ export function ImportPupils({ schoolId }: { schoolId: string }) {
         }))
         .filter((r) => r.first_name && r.last_name && r.admission_no);
       if (!records.length) throw new Error("No complete pupil rows found in the file.");
+      const pupilRecords = records.map(({ guardianEmail: _guardianEmail, ...record }) => record);
       const { data: inserted, error } = await supabase
         .from("students")
-        .insert(records)
+        .insert(pupilRecords)
         .select("id, guardian_phone, guardian_relationship");
       if (error) {
         throw new Error(
@@ -106,15 +115,34 @@ export function ImportPupils({ schoolId }: { schoolId: string }) {
             : "We couldn't import this file. Check it matches the template.",
         );
       }
+      const emailContacts = records
+        .filter((record) => record.guardianEmail)
+        .map((record) => ({
+          school_id: schoolId,
+          student_id: record.id,
+          email: record.guardianEmail as string,
+        }));
+      let contactsSaved = true;
+      if (emailContacts.length) {
+        const { error: contactError } = await supabase
+          .from("student_guardian_emails")
+          .upsert(emailContacts, { onConflict: "student_id" });
+        contactsSaved = !contactError;
+      }
       // Link pupils to parent accounts that already exist with the same phone number.
       let linked = 0;
       const withPhone = (inserted ?? []).filter((r) => normalizePhone(r.guardian_phone));
       if (withPhone.length) {
+        const { data: parentRoles } = await supabase
+          .from("user_roles")
+          .select("user_id")
+          .eq("role", "parent");
+        const parentIds = (parentRoles ?? []).map((parent) => parent.user_id);
         const { data: parents } = await supabase
           .from("profiles")
           .select("id, phone")
           .eq("school_id", schoolId)
-          .eq("role", "parent");
+          .in("id", parentIds);
         const byPhone = new Map(
           (parents ?? []).map((p) => [normalizePhone(p.phone), p.id] as const).filter(([k]) => k),
         );
@@ -134,10 +162,18 @@ export function ImportPupils({ schoolId }: { schoolId: string }) {
       }
       void qc.invalidateQueries({ queryKey: studentKeys.all });
       const waiting = withPhone.length - linked;
-      toast.success(`${records.length} pupils added to the register`, {
-        description: withPhone.length
+      const summary = [
+        withPhone.length
           ? `${linked} linked to their parent's account${waiting ? ` · ${waiting} parent contacts saved, ready to link once their account is set up` : ""}`
-          : undefined,
+          : null,
+        emailContacts.length
+          ? contactsSaved
+            ? `${emailContacts.length} parent email${emailContacts.length === 1 ? "" : "s"} saved privately for invitations`
+            : "Some parent emails could not be saved; edit those pupils and try again."
+          : null,
+      ].filter(Boolean).join(" · ");
+      toast.success(`${records.length} pupils added to the register`, {
+        description: summary || undefined,
       });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Import failed");

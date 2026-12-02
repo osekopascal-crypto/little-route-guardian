@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizePhone, sanitizeCell } from "./import-pupils";
+import { normalizeGuardianEmail, normalizePhone, sanitizeCell } from "./import-pupils";
 
 describe("sanitizeCell", () => {
   it("strips formula prefixes", () => {
@@ -19,4 +19,10 @@ it("Kenyan phone formats match the same parent", () => {
   expect(normalizePhone("+254712345678")).toBe("254712345678");
   expect(normalizePhone("712345678")).toBe("254712345678");
   expect(normalizePhone("")).toBeNull();
+});
+
+it("normalizes valid guardian emails and rejects malformed addresses", () => {
+  expect(normalizeGuardianEmail(" Grace.Mwangi@Example.org ")).toBe("grace.mwangi@example.org");
+  expect(normalizeGuardianEmail("not-an-email")).toBeNull();
+  expect(normalizeGuardianEmail("")).toBeNull();
 });

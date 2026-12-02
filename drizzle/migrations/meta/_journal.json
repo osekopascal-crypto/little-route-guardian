@@ -43,6 +43,20 @@
       "when": 1794592573460,
       "tag": "0005_guardian_contacts_and_not_riding",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796187977997,
+      "tag": "0006_secure_parent_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796188036545,
+      "tag": "0007_preserve_school_profile_visibility",
+      "breakpoints": true
     }
   ]
 }

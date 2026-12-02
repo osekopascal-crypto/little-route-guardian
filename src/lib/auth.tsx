@@ -88,23 +88,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setErrorMessage(null);
 
     void (async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, school_id, full_name, phone, role, avatar_url, status")
-        .eq("id", session.user.id)
-        .maybeSingle();
+      const [{ data, error }, { data: roleRow, error: roleError }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, school_id, full_name, phone, avatar_url, status")
+          .eq("id", session.user.id)
+          .maybeSingle(),
+        supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", session.user.id)
+          .maybeSingle(),
+      ]);
 
       if (cancelled) return;
 
-      if (error) {
+      if (error || roleError) {
         // Developer detail stays in the console; users see friendly copy.
-        console.error("[auth] profile load failed", error);
+        console.error("[auth] account load failed", error ?? roleError);
         setErrorMessage("We couldn't load your account. Please try again.");
         setState("error");
         return;
       }
 
-      const p = data as Profile | null;
+      const p = data && roleRow ? ({ ...data, role: roleRow.role } as Profile) : null;
       if (!p || !ROLES.includes(p.role) || p.status !== "active") {
         setProfile(p ?? null);
         setSchool(null);

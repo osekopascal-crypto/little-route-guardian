@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   AlertCircle,
   CalendarDays,
   Link2,
+  Mail,
   Loader2,
   MapPin,
   Pencil,
@@ -14,12 +16,13 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { AppShell } from "@/components/app-shell";
 import { EmptyState } from "@/components/empty-state";
-import { ImportPupils } from "@/components/import-pupils";
+import { ImportPupils, normalizeGuardianEmail } from "@/components/import-pupils";
 import { RoleGate } from "@/components/role-gate";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
@@ -41,6 +44,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { inviteParentForStudent } from "@/lib/parent-invitations.functions";
 import { useAuth } from "@/lib/auth";
 import {
   ageFrom,
@@ -49,8 +53,10 @@ import {
   relationshipLabel,
   useDeleteStudent,
   useGuardianLinks,
+  useGuardianEmail,
   useLinkGuardian,
   useParentOptions,
+  useSaveGuardianEmail,
   useSaveStudent,
   useStudents,
   useUnlinkGuardian,
@@ -562,10 +568,14 @@ function GuardianDialog({
   schoolId: string;
   onClose: () => void;
 }) {
+  const queryClient = useQueryClient();
+  const inviteParent = useServerFn(inviteParentForStudent);
   const parents = useParentOptions();
   const links = useGuardianLinks();
+  const guardianEmailQuery = useGuardianEmail(student.id);
   const link = useLinkGuardian();
   const unlink = useUnlinkGuardian();
+  const saveEmail = useSaveGuardianEmail();
 
   const existing = (links.data ?? []).filter((l) => l.student_id === student.id);
   const available = (parents.data ?? []).filter(
@@ -573,8 +583,17 @@ function GuardianDialog({
   );
 
   const [guardianId, setGuardianId] = useState("");
+  const [guardianEmail, setGuardianEmail] = useState("");
+  const [inviting, setInviting] = useState(false);
   const [relationship, setRelationship] = useState<Relationship>("guardian");
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setGuardianEmail(guardianEmailQuery.data ?? "");
+  }, [guardianEmailQuery.data, student.id]);
+
+  const normalizedEmail = normalizeGuardianEmail(guardianEmail);
+  const emailIsSaved = Boolean(normalizedEmail && normalizedEmail === guardianEmailQuery.data);
 
   async function add() {
     if (!guardianId) return;
@@ -591,6 +610,38 @@ function GuardianDialog({
       toast.success("Parent linked to pupil");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
+    }
+  }
+
+  async function saveGuardianContact() {
+    if (!normalizedEmail) {
+      setError("Enter a valid parent email address.");
+      return;
+    }
+    setError(null);
+    try {
+      await saveEmail.mutateAsync({ studentId: student.id, schoolId, email: normalizedEmail });
+      setGuardianEmail(normalizedEmail);
+      toast.success("Parent email saved privately");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We couldn't save that email.");
+    }
+  }
+
+  async function sendInvitation() {
+    setError(null);
+    setInviting(true);
+    try {
+      const result = await inviteParent({ data: { studentId: student.id } });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: studentKeys.parents }),
+        queryClient.invalidateQueries({ queryKey: studentKeys.links }),
+      ]);
+      toast.success("Parent invitation sent", { description: result.email });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We couldn't send that invitation.");
+    } finally {
+      setInviting(false);
     }
   }
 
@@ -688,6 +739,57 @@ function GuardianDialog({
               {error}
             </p>
           )}
+        </div>
+
+        <div className="glass-soft space-y-3 p-4">
+          <div>
+            <p className="type-label text-muted-foreground">Invite a parent</p>
+            <p className="type-caption mt-1 text-muted-foreground">
+              This email is visible to school admins only, not attendants.
+            </p>
+          </div>
+          <Field label="Parent email" htmlFor={`guardian-email-${student.id}`}>
+            <Input
+              id={`guardian-email-${student.id}`}
+              type="email"
+              autoComplete="email"
+              maxLength={254}
+              value={guardianEmail}
+              onChange={(event) => setGuardianEmail(event.target.value)}
+              placeholder="parent@example.org"
+              disabled={guardianEmailQuery.isLoading}
+              className="min-h-11"
+            />
+          </Field>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 gap-2"
+              disabled={!normalizedEmail || saveEmail.isPending || guardianEmailQuery.isLoading}
+              onClick={() => void saveGuardianContact()}
+            >
+              {saveEmail.isPending ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Mail className="size-4" aria-hidden="true" />
+              )}
+              Save email
+            </Button>
+            <Button
+              type="button"
+              className="min-h-11 gap-2"
+              disabled={!emailIsSaved || inviting}
+              onClick={() => void sendInvitation()}
+            >
+              {inviting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <UserPlus className="size-4" aria-hidden="true" />
+              )}
+              Send invitation
+            </Button>
+          </div>
         </div>
 
         <DialogFooter>
