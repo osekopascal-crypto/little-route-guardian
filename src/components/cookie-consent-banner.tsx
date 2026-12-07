@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, useLocation } from "@tanstack/react-router";
-import { ChartNoAxesCombined, Cookie, ShieldCheck } from "lucide-react";
+import { ChartNoAxesCombined, Cookie, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -122,9 +122,9 @@ export function CookieConsentBanner() {
                 id="consent-description"
                 className="type-body-sm mt-4 text-muted-foreground"
               >
-                Optional clicks and app events are held back for every visitor until a choice is
-                made. We count visits without identifying you. If you accept, we also measure clicks
-                and other actions. This helps us improve the site.
+                Optional clicks and app events stay off for every visitor unless you accept. We
+                count visits without identifying you. If you accept, we also measure clicks and
+                other actions. This helps us improve the site.
               </DialogPrimitive.Description>
 
               <p className="type-caption mt-3 text-muted-foreground">
@@ -175,18 +175,33 @@ export function CookieConsentBanner() {
         >
           <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6">
             <p className="type-body-sm text-foreground">
-              Optional clicks and app events are held back for every visitor until a choice is
-              made. We count visits without identifying you. If you accept, we also measure clicks
-              and other actions. This helps us improve the site.
+              Optional clicks and app events stay off for every visitor unless you accept. We
+              count visits without identifying you. If you accept, we also measure clicks and
+              other actions. This helps us improve the site.
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" onClick={() => chooseAnalytics("denied")}>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => chooseAnalytics("denied")}
+                className="min-h-11 w-full rounded-lg"
+              >
                 Reject all
               </Button>
-              <Button type="button" variant="outline" onClick={() => chooseAnalytics("granted")}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => chooseAnalytics("granted")}
+                className="min-h-11 w-full rounded-lg"
+              >
                 Accept all
               </Button>
-              <Button type="button" variant="ghost" onClick={openSettings}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={openSettings}
+                className="col-span-2 min-h-10 rounded-lg text-muted-foreground"
+              >
                 Cookie settings
               </Button>
             </div>
@@ -198,6 +213,18 @@ export function CookieConsentBanner() {
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-obsidian/55 backdrop-blur-sm" />
           <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-[60] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-card p-5 text-card-foreground shadow-level-3 sm:p-7">
+            <DialogPrimitive.Close asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Close cookie settings"
+                title="Close cookie settings"
+                className="absolute right-3 top-3 rounded-lg"
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </DialogPrimitive.Close>
             <div className="flex items-start gap-3 pr-7">
               <ChartNoAxesCombined className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
               <div>
